@@ -3,6 +3,7 @@ import secrets
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
+from fastapi.responses import FileResponse
 from mijiaAPI import mijiaAPI, mijiaDevice
 from devices import PropertySwitchDevice, find_state_property
 from pydantic import BaseModel
@@ -55,6 +56,10 @@ login_state = {
 class DeviceStateRequest(BaseModel):
     state: bool
 
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse("favicon.ico")
 
 @public_router.get("/", tags=["Just in case you didn't hit the docs page"])
 def read_root():
