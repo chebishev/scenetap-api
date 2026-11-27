@@ -42,7 +42,8 @@ app = FastAPI(
     license_info={
         "name": "MIT License",
         "identifier": "MIT",
-    })
+    },
+    root_path="/scenetap")
 
 api = mijiaAPI()
 login_lock = Lock()
