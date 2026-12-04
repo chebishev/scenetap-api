@@ -1,0 +1,2 @@
+# Create .env file in the root directory and fill your own value on SCENETAP_API_KEY
+SCENETAP_API_KEY="put-your-superstrong-and-long-random-key-here"
