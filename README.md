@@ -16,6 +16,10 @@ python -m pip install -r requirements.txt
 ```
 add .env file with SCENETAP_API_KEY="put-your-superstrong-and-long-random-key"
 
+### You can always check this video for help:
+
+[![YouTube](./screenshots/IMNfqzFU3eS5o.png)](https://youtu.be/UKtiX-4NRSc)
+
 ## Run locally
 
 ```powershell
