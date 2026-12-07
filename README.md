@@ -10,7 +10,7 @@ Minimal FastAPI backend for Xiaomi Home scenes and devices that are online and e
 ## Windows setup
 
 ```powershell
-py -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
