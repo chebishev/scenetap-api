@@ -47,28 +47,85 @@ class PropertySwitchDevice:
         return self.set_state(False)
 
 
+class PropertySensorDevice:
+    def __init__(self, api, did, properties):
+        self.api = api
+        self.did = did
+        self.properties = properties
+
+    def get_params(self) -> list:
+        return [
+            {
+                "did": self.did,
+                **prop.method,
+            }
+            for prop in self.properties
+        ]
+
+    def get_data(self, results=None) -> dict:
+        if results is None:
+            results = self.api.get_devices_prop(self.get_params())
+
+        # При общата batch заявка резултатите са групирани по устройства.
+        if results and isinstance(results[0], list):
+            results = [
+                result
+                for group in results
+                for result in group
+            ]
+
+        data = {}
+
+        for result in results:
+            if result.get("did") != self.did:
+                continue
+
+            if result.get("code") != 0:
+                continue
+
+            for prop in self.properties:
+                if (
+                    prop.method["siid"] == result["siid"]
+                    and prop.method["piid"] == result["piid"]
+                ):
+                    data[prop.name] = {
+                        "value": result.get("value"),
+                        "updateTime": result.get("updateTime"),
+                    }
+                    break
+
+        return data
+        
+
 from mijiaAPI import get_device_info
 from mijiaAPI.devices import DevProp
 
 
-def find_state_property(api, item):
-    
+def get_device_properties(api, item):
     dev_info = get_device_info(
         item["spec_type"],
         cache_path=api.auth_data_path.parent,
     )
 
-    for prop_data in dev_info.get("properties", []):
-        prop = DevProp(prop_data)
+    return [
+        DevProp(prop_data)
+        for prop_data in dev_info.get("properties", [])]
 
-        expected_name = (
-            "on-2"
-            if item["model"] == "chuangmi.plug.m1"
-            else "on"
-        )
 
-        if prop.name == expected_name:
-            if prop.type == "bool" and prop.rw == "rw":
-                return prop.method
+def find_state_property(item, properties):
+
+    expected_name = (
+        "on-2"
+        if item["model"] == "chuangmi.plug.m1"
+        else "on"
+    )
+
+    for prop in properties:
+        if (
+            prop.name == expected_name
+            and prop.type == "bool"
+            and prop.rw == "rw"
+        ):
+            return prop.method
 
     return None
