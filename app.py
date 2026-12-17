@@ -65,7 +65,7 @@ def get_online_devices_with_properties(api):
             continue
 
         properties = get_device_properties(api, item)
-        state_property = find_state_property(api, item, properties)
+        state_property = find_state_property(item, properties)
 
         devices.append({
             "item": item,
@@ -377,7 +377,8 @@ def set_device_state(did: str, request: DeviceStateRequest):
         if item["did"] != did or not item.get("isOnline"):
             continue
 
-        state_property = find_state_property(api, item)
+        properties = get_device_properties(api, item)
+        state_property = find_state_property(item, properties)
 
         if state_property is None:
             raise HTTPException(
