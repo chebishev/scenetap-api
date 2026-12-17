@@ -112,7 +112,10 @@ def get_device_properties(api, item):
         for prop_data in dev_info.get("properties", [])]
 
 
-def find_state_property(item, properties):
+def find_state_property(api, item, properties=None):
+
+    if properties is None:
+        properties = get_device_properties(api, item)
 
     expected_name = (
         "on-2"

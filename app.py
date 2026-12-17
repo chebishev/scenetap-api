@@ -65,7 +65,7 @@ def get_online_devices_with_properties(api):
             continue
 
         properties = get_device_properties(api, item)
-        state_property = find_state_property(item, properties)
+        state_property = find_state_property(api, item, properties)
 
         devices.append({
             "item": item,
