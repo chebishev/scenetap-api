@@ -1,4 +1,7 @@
 class PropertySwitchDevice:
+    """
+    Class for devices with "toggle" option
+    """
     def __init__(self, api, did, siid, piid):
         self.api = api
         self.did = did
@@ -48,6 +51,9 @@ class PropertySwitchDevice:
 
 
 class PropertySensorDevice:
+    """
+    Class for sensor devices - mostly temperature/humidity
+    """
     def __init__(self, api, did, properties):
         self.api = api
         self.did = did
@@ -66,7 +72,7 @@ class PropertySensorDevice:
         if results is None:
             results = self.api.get_devices_prop(self.get_params())
 
-        # При общата batch заявка резултатите са групирани по устройства.
+        # Group results by devices on batch request
         if results and isinstance(results[0], list):
             results = [
                 result

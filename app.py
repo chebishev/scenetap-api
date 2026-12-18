@@ -31,8 +31,8 @@ api_router = APIRouter(dependencies=[Depends(verify_api_key)])
 
 app = FastAPI(
     title="Scene Tap API",
-    description="Minimal FastAPI backend for Xiaomi Home scenes and devices that are online and expose a `toggle` action.",
-    version="1.0.0",
+    description="Minimal FastAPI backend for Xiaomi Home scenes, devices and temperature/humidity sensors that are online. Toggle action for devices",
+    version="1.1.0",
     contact={
         "name": "Atanas Chebishev",
         "url": "https://chebishev.github.io/",
@@ -253,7 +253,7 @@ def get_devices():
     return {"items": items}
 
 
-@api_router.get("/sensors", tags=["Get all online sensors with basic data"])
+@api_router.get("/sensors", tags=["Get all online temperature/humidity sensors with basic data"])
 def get_sensors():
     sensors = []
     params = []
