@@ -5,13 +5,19 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
 from fastapi.responses import FileResponse
 from mijiaAPI import mijiaAPI, mijiaDevice
-from devices import PropertySwitchDevice, PropertySensorDevice, find_state_property, get_device_properties
+from devices import (
+    PropertySwitchDevice,
+    PropertySensorDevice,
+    find_state_property,
+    get_device_properties,
+)
 from pydantic import BaseModel
 from threading import Thread, Lock
 from mijiaAPI.errors import LoginError
 
 load_dotenv()
 API_KEY = os.environ.get("SCENETAP_API_KEY")
+API_RELEASE_DATE = "2026-12-19"
 
 if not API_KEY:
     raise RuntimeError("SCENETAP_API_KEY environment variable is not set")
@@ -29,10 +35,57 @@ public_router = APIRouter()
 
 api_router = APIRouter(dependencies=[Depends(verify_api_key)])
 
+tags_metadata = [
+    {
+        "name": "General",
+    },
+    {
+        "name": "Authentication",
+        "description": "Xiaomi Home account authentication.",
+    },
+    {
+        "name": "Devices",
+        "description": "Discover and control online Xiaomi Home devices.",
+    },
+    {
+        "name": "Scenes",
+        "description": "Retrieve and execute Xiaomi Home scenes.",
+    },
+    {
+        "name": "Sensors",
+        "description": "Retrieve measurements from supported sensors.",
+    },
+]
+
 app = FastAPI(
-    title="Scene Tap API",
-    description="Minimal FastAPI backend for Xiaomi Home scenes, devices and temperature/humidity sensors that are online. Toggle action for devices",
-    version="1.1.0",
+    title="SceneTap API",
+    summary="Self-hosted API for controlling Xiaomi Home devices and scenes.",
+    description="""
+        A lightweight, self-hosted backend for **SceneTap**, connecting your
+        Amazfit smartwatch to Xiaomi Home.
+
+        ## Features
+
+        - List online devices that support state control.
+        - Turn supported devices on and off.
+        - List and execute Xiaomi Home scenes.
+        - Read temperature, humidity and battery data from supported sensors.
+
+        ## Authentication
+
+        Protected endpoints require an API key provided through the
+        `X-API-Key` request header.
+
+        Xiaomi Home account authentication is handled separately through
+        the login endpoints.
+
+        ## Notes
+
+        Available devices and sensor properties depend on your Xiaomi Home
+        account and the capabilities of individual devices.
+                """,
+    version="1.2.0",
+    openapi_tags=tags_metadata,
     contact={
         "name": "Atanas Chebishev",
         "url": "https://chebishev.github.io/",
@@ -67,11 +120,13 @@ def get_online_devices_with_properties(api):
         properties = get_device_properties(api, item)
         state_property = find_state_property(item, properties)
 
-        devices.append({
-            "item": item,
-            "properties": properties,
-            "state_property": state_property,
-        })
+        devices.append(
+            {
+                "item": item,
+                "properties": properties,
+                "state_property": state_property,
+            }
+        )
 
     return devices
 
@@ -81,12 +136,24 @@ def favicon():
     return FileResponse("favicon.ico")
 
 
-@public_router.get("/", tags=["Just in case you didn't hit the docs page"])
+@public_router.get(
+    "/",
+    tags=["General"],
+    summary="API information",
+    description="Just in case you didn't hit the docs page.")
 def read_root():
-    return {"message": "Scene Tap API up and running"}
+    return {
+        "message": "Scene Tap API up and running",
+        "api_version": app.version,
+        "release_date": API_RELEASE_DATE,
+    }
 
 
-@api_router.post("/login/qr", tags=["Get QR login URL"])
+@api_router.post(
+    "/login/qr",
+    tags=["Authentication"],
+    summary="Get QR login URL",
+)
 def start_qr_login():
     """
     Retrieve and convert the URL that will be used for QR login ot the Zepp app
@@ -193,7 +260,10 @@ def start_qr_login():
         )
 
 
-@api_router.get("/login/status", tags=["Check login status"])
+@api_router.get(
+        "/login/status", 
+        tags=["Authentication"],
+        summary="Check login status")
 def get_login_status():
     """
     Check if the account is already logged in"
@@ -204,7 +274,11 @@ def get_login_status():
     }
 
 
-@api_router.get("/scenes", tags=["Get all the manual scenes"])
+@api_router.get(
+    "/scenes",
+    tags=["Scenes"],
+    summary="Get all manual scenes",
+)
 def get_scenes():
     scenes = api.get_scenes_list()
 
@@ -221,7 +295,9 @@ def get_scenes():
 
 
 @api_router.get(
-    "/devices", tags=["Get all online devices, that can be switched on/off"]
+    "/devices",
+    tags=["Devices"],
+    summary="Get all online devices that support state control",
 )
 def get_devices():
     items = []
@@ -253,7 +329,11 @@ def get_devices():
     return {"items": items}
 
 
-@api_router.get("/sensors", tags=["Get all online temperature/humidity sensors with basic data"])
+@api_router.get(
+    "/sensors",
+    tags=["Sensors"],
+    summary="Get all online temperature and humidity sensors with basic data",
+)
 def get_sensors():
     sensors = []
     params = []
@@ -275,8 +355,7 @@ def get_sensors():
         properties = entry["properties"]
 
         sensor_properties = [
-            prop for prop in properties
-            if prop.name in sensor_names and "r" in prop.rw
+            prop for prop in properties if prop.name in sensor_names and "r" in prop.rw
         ]
 
         if not any(
@@ -301,17 +380,23 @@ def get_sensors():
     items = []
 
     for item, sensor in sensors:
-        items.append({
-            "did": item["did"],
-            "name": item["name"],
-            "model": item["model"],
-            "data": sensor.get_data(results),
-        })
+        items.append(
+            {
+                "did": item["did"],
+                "name": item["name"],
+                "model": item["model"],
+                "data": sensor.get_data(results),
+            }
+        )
 
     return {"items": items}
 
 
-@api_router.post("/scenes/{scene_id}/run", tags=["Run scene by id"])
+@api_router.post(
+    "/scenes/{scene_id}/run",
+    tags=["Scenes"],
+    summary="Run scene by ID",
+)
 def run_scene(scene_id: str):
     """
     Retrieve "scene_id" from scenes endpoint first
@@ -365,7 +450,11 @@ def run_scene(scene_id: str):
     }
 
 
-@api_router.post("/devices/{did}/state", tags=["Change device state by id"])
+@api_router.post(
+    "/devices/{did}/state",
+    tags=["Devices"],
+    summary="Change device state by ID",
+)
 def set_device_state(did: str, request: DeviceStateRequest):
     """
     Retrieve "did" from devices endpoint first
